@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRPGセッションルーム</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>🎲 TRPGセッションルーム</h1>
+  <div id="roomInfo" class="hidden">
+    <span id="roomNameLabel"></span>
+    <span id="saveStatus" class="hint"></span>
+    <button id="saveNow" type="button" class="hidden">今すぐ保存</button>
+    <button id="copyRoomId" type="button">ルームIDをコピー</button>
+    <button id="leaveRoom" type="button">退室</button>
+  </div>
+</header>
+
+<main>
+  <!-- ロビー -->
+  <section id="lobby">
+    <div class="card">
+      <h2>ルームを作る</h2>
+      <label>ルーム名 <input id="newRoomName" placeholder="例: 街は午前2時にほどける"></label>
+      <label>合言葉（任意） <input id="newRoomPass" type="password" autocomplete="off"></label>
+      <button id="createRoom" class="primary" type="button">作成して入室</button>
+    </div>
+    <div class="card">
+      <h2>ルームに参加</h2>
+      <label>ルームID <input id="joinRoomId" placeholder="共有されたID"></label>
+      <label>合言葉（あれば） <input id="joinRoomPass" type="password" autocomplete="off"></label>
+      <button id="joinRoom" class="primary" type="button">参加</button>
+    </div>
+    <div class="card">
+      <h2>ルームJSONをインポート</h2>
+      <p class="hint">以前エクスポートしたルーム全体のJSONを貼ると、新しいルームとして復元します。</p>
+      <textarea id="importRoomText" rows="4" placeholder='{"name": "...", "characters": [...], ...}'></textarea>
+      <label>新しい合言葉（任意） <input id="importRoomPass" type="password" autocomplete="off"></label>
+      <button id="importRoom" type="button">インポートして入室</button>
+    </div>
+    <p class="hint">※GitHub保存が設定されていれば、再起動後も同じルームID・合言葉で復元されます。未設定の場合は再起動で消えるため、大事なログ・キャラシはこまめにエクスポートしてください。</p>
+  </section>
+
+  <!-- ルーム -->
+  <section id="room" class="hidden">
+    <nav class="tabs">
+      <button data-tab="board" class="tab active" type="button">ボード</button>
+      <button data-tab="chat" class="tab" type="button">チャット</button>
+      <button data-tab="chars" class="tab" type="button">キャラシ</button>
+      <button data-tab="tools" class="tab" type="button">入出力</button>
+    </nav>
+
+    <div id="tab-board" class="tabpage">
+      <div id="board"><div id="boardGrid"></div></div>
+      <div class="row">
+        <button id="addPawn" type="button">＋ 駒を追加</button>
+        <button id="nextTurn" type="button">次の手番 ▶</button>
+        <span id="roundLabel"></span>
+      </div>
+      <h3>行動順・ステータス</h3>
+      <div id="pawnList"></div>
+    </div>
+
+    <div id="tab-chat" class="tabpage hidden">
+      <div id="chatLog"></div>
+      <div class="row">
+        <label class="grow">発言者名
+          <input id="speaker" list="speakerList" placeholder="名前（AIの名前も可）">
+          <datalist id="speakerList"></datalist>
+        </label>
+        <label class="check"><input type="checkbox" id="secretCheck"> シークレット</label>
+      </div>
+      <form id="chatForm" class="row">
+        <input id="chatText" class="grow" placeholder="発言 or ダイス（例: 1d100&lt;=50 目星 / CCB&lt;=70 / 2d6+3 / emo3&lt;=5 検索）" autocomplete="off">
+        <button class="primary" type="submit">送信</button>
+      </form>
+      <details>
+        <summary>ダイスコマンドのヘルプ</summary>
+        <ul>
+          <li><code>1d100&lt;=50 目星</code> … 技能ロール（ハード/イクストリーム/クリティカル/ファンブル判定付き）</li>
+          <li><code>CCB&lt;=70 聞き耳</code> … CoC技能ロール</li>
+          <li><code>2d6+3</code> / <code>3d6</code> … 汎用ダイス</li>
+          <li><code>emo3&lt;=5 検索</code> … エモクロア判定（3個のd10で5以下が成功、成功数を数える）</li>
+          <li>文頭に <code>s </code> を付けるか「シークレット」にチェック … 結果は自分にだけ表示</li>
+        </ul>
+      </details>
+      <button id="copyLog" type="button">ログをテキストコピー</button>
+    </div>
+
+    <div id="tab-chars" class="tabpage hidden">
+      <div id="charList"></div>
+      <div class="card">
+        <h3 id="charFormTitle">キャラシ作成・編集</h3>
+        <input type="hidden" id="charId">
+        <label>システム
+          <select id="charSystem">
+            <option value="coc7">CoC 7版</option>
+            <option value="coc6">CoC 6版</option>
+            <option value="emoklore">エモクロア</option>
+            <option value="generic">汎用</option>
+          </select>
+        </label>
+        <label>キャラ名 <input id="charName"></label>
+        <label>PL名 <input id="charPlayer"></label>
+        <div id="charStats"></div>
+        <label>技能（1行に1つ、例: 目星 70）<textarea id="charSkills" rows="5"></textarea></label>
+        <label>メモ<textarea id="charMemo" rows="3"></textarea></label>
+        <div class="row">
+          <button id="saveChar" class="primary" type="button">保存（ルーム内共有）</button>
+          <button id="clearChar" type="button">新規に戻す</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>キャラシJSONインポート</h3>
+        <p class="hint">キャラシ作成ソフト等で書き出したJSONを貼ってください。名前・システム・能力値らしき項目を拾います（元のJSONも保持します）。</p>
+        <textarea id="importCharText" rows="4" placeholder='{"name": "...", ...}'></textarea>
+        <button id="importChar" type="button">インポート</button>
+      </div>
+    </div>
+
+    <div id="tab-tools" class="tabpage hidden">
+      <div class="card">
+        <h3>ルーム全体のエクスポート</h3>
+        <p class="hint">ログ・キャラシ・駒をまとめてJSONで保存します。サーバー再起動後の復元用。</p>
+        <button id="exportRoom" type="button">JSONを表示</button>
+        <button id="downloadRoom" type="button">JSONをダウンロード</button>
+        <textarea id="exportText" rows="8" readonly></textarea>
+      </div>
+    </div>
+  </section>
+  <p id="toast" class="hidden"></p>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

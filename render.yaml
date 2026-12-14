@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: trpg-session-server
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # GitHub保存（チャット履歴などの永続化）。Renderのダッシュボードで値を入れる。
+      # トークンはコードやリポジトリに書かないこと。未設定でもメモリのみで動作する。
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_DATA_REPO
+        sync: false
+      - key: GITHUB_DATA_BRANCH
+        sync: false
+      - key: GITHUB_DATA_PATH
+        sync: false
+      # 将来の外部DB用（未設定でも動作します）
+      # - key: DATABASE_URL
+      #   sync: false
